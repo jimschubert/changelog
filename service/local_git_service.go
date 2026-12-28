@@ -26,6 +26,7 @@ import (
 	"sync"
 
 	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/google/go-github/v29/github"
 	log "github.com/sirupsen/logrus"
@@ -80,19 +81,19 @@ func (s *gitService) Process(parentContext *context.Context, wg *sync.WaitGroup,
 	}
 
 	//noinspection GoNilness
-	fromTag, err := repo.Tag(from)
+	fromHash, err := resolveTagCommit(repo, from)
 	if err != nil {
 		log.WithFields(log.Fields{"error": err, "from": from}).Error("Unable to find 'from' tag.")
 		return err
 	}
 
-	toTag, err := repo.Tag(to)
-	if toTag == nil || err != nil {
+	toHash, err := resolveTagCommit(repo, to)
+	if err != nil {
 		log.WithFields(log.Fields{"error": err, "to": to}).Error("Unable to find 'to' tag.")
 		return err
 	}
 
-	startCommit, err := repo.CommitObject(toTag.Hash())
+	startCommit, err := repo.CommitObject(toHash)
 	if err != nil {
 		return err
 	}
@@ -100,7 +101,7 @@ func (s *gitService) Process(parentContext *context.Context, wg *sync.WaitGroup,
 	// NewCommitIterBSF returns a CommitIter that walks the commit history,
 	// starting at the given commit and visiting its parents in pre-order.
 	err = object.NewCommitIterBSF(startCommit, nil, nil).ForEach(func(commit *object.Commit) error {
-		if commit.Hash == fromTag.Hash() {
+		if commit.Hash == fromHash {
 			return io.EOF
 		}
 		wg.Add(1)
@@ -114,8 +115,8 @@ func (s *gitService) Process(parentContext *context.Context, wg *sync.WaitGroup,
 
 	if err != nil && !errors.Is(err, io.EOF) {
 		log.WithFields(log.Fields{
-			"from": fromTag.Hash().String(),
-			"to":   toTag.Hash().String(),
+			"from": fromHash.String(),
+			"to":   toHash.String(),
 		}).Error("Failed while processing commits.")
 		return err
 	}
@@ -204,4 +205,28 @@ func (s *gitService) shouldExcludeViaRepositoryCommit(commit *object.Commit) boo
 	}
 
 	return false
+}
+
+// resolveTagCommit returns the hash of the commit which the named tag points to.
+// The reference of an annotated tag holds the hash of the tag object, not of the tagged commit.
+func resolveTagCommit(repo *git.Repository, name string) (plumbing.Hash, error) {
+	ref, err := repo.Tag(name)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+
+	tag, err := repo.TagObject(ref.Hash())
+	if errors.Is(err, plumbing.ErrObjectNotFound) {
+		// Lightweight tags reference the commit directly
+		return ref.Hash(), nil
+	}
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+
+	commit, err := tag.Commit()
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	return commit.Hash, nil
 }
