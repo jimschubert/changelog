@@ -17,7 +17,6 @@ package service
 import (
 	"context"
 	"errors"
-	"io"
 	"net/url"
 	"os"
 	"path"
@@ -26,6 +25,7 @@ import (
 	"sync"
 
 	"github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/google/go-github/v29/github"
 	log "github.com/sirupsen/logrus"
@@ -79,30 +79,37 @@ func (s *gitService) Process(parentContext *context.Context, wg *sync.WaitGroup,
 		return err
 	}
 
-	//noinspection GoNilness
-	fromTag, err := repo.Tag(from)
+	fromCommit, err := resolveCommit(repo, from)
 	if err != nil {
-		log.WithFields(log.Fields{"error": err, "from": from}).Error("Unable to find 'from' tag.")
+		log.WithFields(log.Fields{"error": err, "from": from}).Error("Unable to resolve 'from' commit.")
 		return err
 	}
 
-	toTag, err := repo.Tag(to)
-	if toTag == nil || err != nil {
-		log.WithFields(log.Fields{"error": err, "to": to}).Error("Unable to find 'to' tag.")
+	toCommit, err := resolveCommit(repo, to)
+	if err != nil {
+		log.WithFields(log.Fields{"error": err, "to": to}).Error("Unable to resolve 'to' commit.")
 		return err
 	}
 
-	startCommit, err := repo.CommitObject(toTag.Hash())
+	missing, err := missingShallowParents(repo)
 	if err != nil {
+		log.WithFields(log.Fields{"error": err}).Error("Unable to determine shallow clone boundary.")
+		return err
+	}
+
+	reachableFrom := make(map[plumbing.Hash]bool)
+	err = object.NewCommitIterBSF(fromCommit, nil, missing).ForEach(func(commit *object.Commit) error {
+		reachableFrom[commit.Hash] = true
+		return nil
+	})
+	if err != nil {
+		log.WithFields(log.Fields{"from": fromCommit.Hash.String()}).Error("Failed while processing 'from' history.")
 		return err
 	}
 
 	// NewCommitIterBSF returns a CommitIter that walks the commit history,
 	// starting at the given commit and visiting its parents in pre-order.
-	err = object.NewCommitIterBSF(startCommit, nil, nil).ForEach(func(commit *object.Commit) error {
-		if commit.Hash == fromTag.Hash() {
-			return io.EOF
-		}
+	err = object.NewCommitIterBSF(toCommit, reachableFrom, missing).ForEach(func(commit *object.Commit) error {
 		wg.Add(1)
 		go func(commit *object.Commit) {
 			newContext, newCancel := contextual.CreateContext(parentContext)
@@ -112,10 +119,10 @@ func (s *gitService) Process(parentContext *context.Context, wg *sync.WaitGroup,
 		return nil
 	})
 
-	if err != nil && !errors.Is(err, io.EOF) {
+	if err != nil {
 		log.WithFields(log.Fields{
-			"from": fromTag.Hash().String(),
-			"to":   toTag.Hash().String(),
+			"from": fromCommit.Hash.String(),
+			"to":   toCommit.Hash.String(),
 		}).Error("Failed while processing commits.")
 		return err
 	}
@@ -204,4 +211,72 @@ func (s *gitService) shouldExcludeViaRepositoryCommit(commit *object.Commit) boo
 	}
 
 	return false
+}
+
+// resolveCommit tries exact tags first because Git does, and ResolveRevision
+// prefers abbreviated hashes and cannot peel nested annotated tags.
+func resolveCommit(repo *git.Repository, revision string) (*object.Commit, error) {
+	ref, err := repo.Tag(revision)
+	if err == nil {
+		return peelCommit(repo, ref.Hash())
+	}
+	if !errors.Is(err, git.ErrTagNotFound) {
+		return nil, err
+	}
+
+	hash, err := repo.ResolveRevision(plumbing.Revision(revision))
+	if err != nil {
+		return nil, err
+	}
+	return repo.CommitObject(*hash)
+}
+
+// missingShallowParents returns unfetched parents at shallow-clone boundaries.
+// Existing parents remain traversable because another graph path may reach them.
+func missingShallowParents(repo *git.Repository) ([]plumbing.Hash, error) {
+	shallow, err := repo.Storer.Shallow()
+	if err != nil {
+		return nil, err
+	}
+
+	var missing []plumbing.Hash
+	for _, hash := range shallow {
+		commit, err := repo.CommitObject(hash)
+		if errors.Is(err, plumbing.ErrObjectNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		for _, parent := range commit.ParentHashes {
+			err := repo.Storer.HasEncodedObject(parent)
+			if errors.Is(err, plumbing.ErrObjectNotFound) {
+				missing = append(missing, parent)
+			} else if err != nil {
+				return nil, err
+			}
+		}
+	}
+	return missing, nil
+}
+
+// peelCommit recursively resolves an annotated tag to its target commit.
+func peelCommit(repo *git.Repository, hash plumbing.Hash) (*object.Commit, error) {
+	encoded, err := repo.Storer.EncodedObject(plumbing.AnyObject, hash)
+	if err != nil {
+		return nil, err
+	}
+
+	switch encoded.Type() {
+	case plumbing.CommitObject:
+		return object.DecodeCommit(repo.Storer, encoded)
+	case plumbing.TagObject:
+		tag, err := object.DecodeTag(repo.Storer, encoded)
+		if err != nil {
+			return nil, err
+		}
+		return peelCommit(repo, tag.Target)
+	default:
+		return nil, object.ErrUnsupportedObject
+	}
 }
