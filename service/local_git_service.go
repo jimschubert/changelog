@@ -73,7 +73,8 @@ func (s *gitService) Process(parentContext *context.Context, wg *sync.WaitGroup,
 		return err
 	}
 
-	repo, err := git.PlainOpen(dir)
+	// a linked worktree keeps its refs and objects in the main repository (the "common dir")
+	repo, err := git.PlainOpenWithOptions(dir, &git.PlainOpenOptions{EnableDotGitCommonDir: true})
 	if err != nil {
 		log.WithFields(log.Fields{"error": err}).Error("Unable to open current directory as a git repository.")
 		return err
@@ -218,10 +219,34 @@ func (s *gitService) shouldExcludeViaRepositoryCommit(commit *object.Commit) boo
 	return false
 }
 
-// resolveCommit tries exact tags first because Git does, and ResolveRevision
-// prefers abbreviated hashes and cannot peel nested annotated tags.
+// resolveCommit resolves the name before any ~ or ^ suffix so nested tags are peeled first, as ResolveRevision cannot peel nested annotated tags.
 func resolveCommit(repo *git.Repository, revision string) (*object.Commit, error) {
-	ref, err := repo.Tag(revision)
+	name, suffix := revision, ""
+	if i := strings.IndexAny(revision, "~^"); i >= 0 {
+		name, suffix = revision[:i], revision[i:]
+	}
+
+	commit, err := resolveName(repo, name)
+	if err != nil || suffix == "" {
+		return commit, err
+	}
+
+	hash, err := repo.ResolveRevision(plumbing.Revision(commit.Hash.String() + suffix))
+	if err != nil {
+		return nil, err
+	}
+	return repo.CommitObject(*hash)
+}
+
+// resolveName tries exact tags first because Git does, and ResolveRevision
+// prefers abbreviated hashes.
+func resolveName(repo *git.Repository, name string) (*object.Commit, error) {
+	tagName, qualified := strings.CutPrefix(name, "refs/tags/")
+	if !qualified {
+		tagName = strings.TrimPrefix(name, "tags/")
+	}
+
+	ref, err := repo.Tag(tagName)
 	if err == nil {
 		return peelCommit(repo, ref.Hash())
 	}
@@ -229,7 +254,7 @@ func resolveCommit(repo *git.Repository, revision string) (*object.Commit, error
 		return nil, err
 	}
 
-	hash, err := repo.ResolveRevision(plumbing.Revision(revision))
+	hash, err := repo.ResolveRevision(plumbing.Revision(name))
 	if err != nil {
 		return nil, err
 	}

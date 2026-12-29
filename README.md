@@ -63,7 +63,8 @@ You may specify `GITHUB_OWNER` and `GITHUB_REPO` as environment variables for us
 With `--local`, `from` and `to` can be a tag, commit, branch, or an expression
 using `~` or `^`, such as `HEAD~5` or `v1.0.0^`. The output includes commits
 reachable from `to` but not from `from`, excluding merge commits (like
-`git log --no-merges from..to`). Run this from the root of the Git repository.
+`git log --no-merges from..to`). Run this from the root of the Git
+repository or a linked [worktree](https://git-scm.com/docs/git-worktree).
 
 ```bash
 ./changelog -o jimschubert -r changelog --local -f HEAD~5 -t HEAD
