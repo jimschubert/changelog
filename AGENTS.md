@@ -60,7 +60,7 @@ the affected cases from this list:
 - A side branch merged after `from`.
 - A `from` which is not an ancestor of `to`.
 - `from == to`, which is an empty range.
-- Shallow clones.
+- Shallow clones and linked worktrees.
 - Errors: missing revisions, tags pointing to non-commits, missing objects.
 
 ## Validation
