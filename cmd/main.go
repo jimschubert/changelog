@@ -38,9 +38,9 @@ type Options struct {
 
 	Repo string `short:"r" help:"GitHub Repo name" env:"GITHUB_REPO" default:""`
 
-	From string `short:"f" help:"Begin changelog from this commit or tag"`
+	From string `short:"f" help:"Begin changelog from this commit or tag (with --local, also a branch or expression such as HEAD~1)"`
 
-	To string `short:"t" help:"End changelog at this commit or tag" default:"master"`
+	To string `short:"t" help:"End changelog at this commit or tag (with --local, also a branch or expression such as HEAD~1)" default:"master"`
 
 	Config *string `short:"c" help:"Config file location for more advanced options beyond defaults"`
 

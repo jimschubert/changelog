@@ -22,8 +22,8 @@ Usage:
 Application Options:
   -o, --owner=   GitHub Owner/Org name (required) [$GITHUB_OWNER]
   -r, --repo=    GitHub Repo name (required) [$GITHUB_REPO]
-  -f, --from=    Begin changelog from this commit or tag
-  -t, --to=      End changelog at this commit or tag (default: master)
+  -f, --from=    Begin changelog from this commit or tag (with --local, also a branch or expression such as HEAD~1)
+  -t, --to=      End changelog at this commit or tag (with --local, also a branch or expression such as HEAD~1) (default: master)
   -c, --config=  Config file location for more advanced options beyond defaults
   -l, --local    Prefer local commits when gathering commit logs (as opposed to querying via API)
       --max=     The maximum number of commits to include
@@ -56,6 +56,17 @@ You may specify `GITHUB_OWNER` and `GITHUB_REPO` as environment variables for us
 
 ```bash
 ./changelog -o jimschubert -r changelog -f master~1 -t master
+```
+
+**Output for a branch or revision expression using local history**
+
+With `--local`, `from` and `to` can be a tag, commit, branch, or an expression
+using `~` or `^`, such as `HEAD~5` or `v1.0.0^`. The output includes commits
+reachable from `to` but not from `from`, excluding merge commits (like
+`git log --no-merges from..to`). Run this from the root of the Git repository.
+
+```bash
+./changelog -o jimschubert -r changelog --local -f HEAD~5 -t HEAD
 ```
 
 **Output from some version to latest master**
