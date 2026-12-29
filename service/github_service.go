@@ -153,7 +153,7 @@ func (s *githubService) shouldExcludeViaRepositoryCommit(commit *github.Reposito
 	}
 
 	if len(s.config.Exclude) > 0 {
-		title := strings.Split(commit.GetCommit().GetMessage(), "\n")[0]
+		title, _, _ := strings.Cut(commit.GetCommit().GetMessage(), "\n")
 		return s.config.ShouldExcludeByText(&title)
 	}
 

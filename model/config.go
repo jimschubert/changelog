@@ -155,7 +155,7 @@ func (c *Config) FindGroup(commitMessage string) *string {
 		return nil
 	}
 
-	title := strings.Split(commitMessage, "\n")[0]
+	title, _, _ := strings.Cut(commitMessage, "\n")
 
 	for i := range c.Groupings {
 		for _, pattern := range c.Groupings[i].Patterns {
