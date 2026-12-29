@@ -17,7 +17,7 @@ package service
 import (
 	"context"
 	"encoding/json"
-	"io/ioutil"
+	"os"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -29,9 +29,6 @@ import (
 )
 
 func Test_githubService_shouldExcludeViaRepositoryCommit(t *testing.T) {
-	p := func(s string) *string {
-		return &s
-	}
 	type fields struct {
 		Config *model.Config
 	}
@@ -44,44 +41,52 @@ func Test_githubService_shouldExcludeViaRepositoryCommit(t *testing.T) {
 		args   args
 		want   bool
 	}{
-		{"excludes by match in plain text",
+		{
+			"excludes by match in plain text",
 			fields{&model.Config{Exclude: []string{"value"}}},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("This value is a commit message")}}},
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("This value is a commit message")}}},
 			true,
 		},
-		{"should not exclude by non-match in plain text",
+		{
+			"should not exclude by non-match in plain text",
 			fields{&model.Config{Exclude: []string{"banana"}}},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("This value is a commit message")}}},
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("This value is a commit message")}}},
 			false,
 		},
-		{"excludes by match in simple regular expression",
+		{
+			"excludes by match in simple regular expression",
 			fields{&model.Config{Exclude: []string{"\\d+"}}},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("This is a 1234 value commit message")}}},
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("This is a 1234 value commit message")}}},
 			true,
 		},
-		{"should not exclude by non-match in simple regular expression",
+		{
+			"should not exclude by non-match in simple regular expression",
 			fields{&model.Config{Exclude: []string{"\\d+"}}},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("This is a non-match value commit message")}}},
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("This is a non-match value commit message")}}},
 			false,
 		},
-		{"excludes by match in complex regular expression",
+		{
+			"excludes by match in complex regular expression",
 			fields{&model.Config{Exclude: []string{"(?i)\\d{1,4}\\s(VALUE)"}}},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("This is a 1234 value commit message")}}},
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("This is a 1234 value commit message")}}},
 			true,
 		},
-		{"should not exclude by non-match in complex regular expression",
+		{
+			"should not exclude by non-match in complex regular expression",
 			fields{&model.Config{Exclude: []string{"(?i)\\d{1,4}\\s(VALUE)"}}},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("This is a regular commit message")}}},
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("This is a regular commit message")}}},
 			false,
 		},
-		{"should not exclude for nil excludes",
+		{
+			"should not exclude for nil excludes",
 			fields{&model.Config{Exclude: nil}},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("This is a regular commit message")}}},
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("This is a regular commit message")}}},
 			false,
 		},
-		{"should not exclude for empty excludes",
+		{
+			"should not exclude for empty excludes",
 			fields{&model.Config{Exclude: []string{}}},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("This is a regular commit message")}}},
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("This is a regular commit message")}}},
 			false,
 		},
 	}
@@ -100,7 +105,7 @@ func Test_githubService_shouldExcludeViaRepositoryCommit(t *testing.T) {
 func commitFromJson(t *testing.T, file string) *github.RepositoryCommit {
 	t.Helper()
 	path := filepath.Join("testdata", file) // relative path
-	rawBytes, err := ioutil.ReadFile(path)
+	rawBytes, err := os.ReadFile(path)
 	assert.NoError(t, err, "could not find %s", path)
 	var commit github.RepositoryCommit
 	err = json.Unmarshal(rawBytes, &commit)
@@ -129,9 +134,9 @@ func Test_githubService_convertToChangeItem_authorInfo(t *testing.T) {
 			fields: fields{newContextual(nil), &model.Config{}},
 			args:   args{commitFromJson(t, "commit.json")},
 			compare: model.ChangeItem{
-				AuthorRaw:        github.String("octocat"),
-				AuthorURLRaw:     github.String("https://github.com/octocat"),
-				CommitMessageRaw: github.String("Fix all the bugs"),
+				AuthorRaw:        new("octocat"),
+				AuthorURLRaw:     new("https://github.com/octocat"),
+				CommitMessageRaw: new("Fix all the bugs"),
 			},
 		},
 		{
@@ -139,7 +144,7 @@ func Test_githubService_convertToChangeItem_authorInfo(t *testing.T) {
 			fields: fields{newContextual(nil), &model.Config{}},
 			args:   args{commitFromJson(t, "issue_1.json")},
 			compare: model.ChangeItem{
-				CommitMessageRaw: github.String("Fix all the bugs"),
+				CommitMessageRaw: new("Fix all the bugs"),
 			},
 		},
 	}

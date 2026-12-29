@@ -20,12 +20,14 @@ import (
 	"time"
 )
 
+//go:fix inline
 func p(s string) *string {
-	return &s
+	return new(s)
 }
 
+//go:fix inline
 func pTime(t time.Time) *time.Time {
-	return &t
+	return new(t)
 }
 
 func TestChangeItem_getAuthor(t *testing.T) {
@@ -38,7 +40,7 @@ func TestChangeItem_getAuthor(t *testing.T) {
 		want   string
 	}{
 		{"empty Author", fields{Author: nil}, ""},
-		{"populated Author", fields{Author: p("jimschubert")}, "jimschubert"},
+		{"populated Author", fields{Author: new("jimschubert")}, "jimschubert"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -62,7 +64,7 @@ func TestChangeItem_getAuthorURL(t *testing.T) {
 		want   string
 	}{
 		{"empty AuthorURL", fields{AuthorURL: nil}, ""},
-		{"populated AuthorURL", fields{AuthorURL: p("https://github.com/jimschubert")}, "https://github.com/jimschubert"},
+		{"populated AuthorURL", fields{AuthorURL: new("https://github.com/jimschubert")}, "https://github.com/jimschubert"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -86,7 +88,7 @@ func TestChangeItem_getCommit(t *testing.T) {
 		want   string
 	}{
 		{"empty CommitHash", fields{Commit: nil}, ""},
-		{"populated CommitHash", fields{Commit: p("4b825dc642cb6eb9a060e54bf8d69288fbee4904")}, "4b825dc642cb6eb9a060e54bf8d69288fbee4904"},
+		{"populated CommitHash", fields{Commit: new("4b825dc642cb6eb9a060e54bf8d69288fbee4904")}, "4b825dc642cb6eb9a060e54bf8d69288fbee4904"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -111,7 +113,7 @@ func TestChangeItem_getDate(t *testing.T) {
 		want   time.Time
 	}{
 		{"empty Date", fields{Date: nil}, time.Time{}},
-		{"populated Date", fields{Date: pTime(d)}, d},
+		{"populated Date", fields{Date: new(d)}, d},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -220,7 +222,7 @@ func TestChangeItem_getGroup(t *testing.T) {
 		want   string
 	}{
 		{"empty Group", fields{Group: nil}, ""},
-		{"populated Group", fields{Group: p("docs")}, "docs"},
+		{"populated Group", fields{Group: new("docs")}, "docs"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -244,7 +246,7 @@ func TestChangeItem_getCommitHashShort(t *testing.T) {
 		want   string
 	}{
 		{"empty CommitHash", fields{CommitHash: nil}, ""},
-		{"populated CommitHash", fields{CommitHash: p("4b825dc642cb6eb9a060e54bf8d69288fbee4904")}, "4b825dc642"},
+		{"populated CommitHash", fields{CommitHash: new("4b825dc642cb6eb9a060e54bf8d69288fbee4904")}, "4b825dc642"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -268,7 +270,7 @@ func TestChangeItem_CommitURL(t *testing.T) {
 		want   string
 	}{
 		{"empty CommitURL", fields{CommitURLRaw: nil}, ""},
-		{"populated CommitURL", fields{CommitURLRaw: p("https://github.com/jimschubert/changelog/commit/6db2267d8fbc2929655884825a76856bc3244acd")}, "https://github.com/jimschubert/changelog/commit/6db2267d8fbc2929655884825a76856bc3244acd"},
+		{"populated CommitURL", fields{CommitURLRaw: new("https://github.com/jimschubert/changelog/commit/6db2267d8fbc2929655884825a76856bc3244acd")}, "https://github.com/jimschubert/changelog/commit/6db2267d8fbc2929655884825a76856bc3244acd"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -292,10 +294,10 @@ func TestChangeItem_Title(t *testing.T) {
 		want   string
 	}{
 		{"empty Title from nil CommitMessage", fields{CommitMessageRaw: nil}, ""},
-		{"empty Title from empty CommitMessage", fields{CommitMessageRaw: p("")}, ""},
-		{"empty Title from single-line CommitMessage", fields{CommitMessageRaw: p("Initial Commit")}, "Initial Commit"},
+		{"empty Title from empty CommitMessage", fields{CommitMessageRaw: new("")}, ""},
+		{"empty Title from single-line CommitMessage", fields{CommitMessageRaw: new("Initial Commit")}, "Initial Commit"},
 		{"empty Title from multi-line CommitMessage",
-			fields{CommitMessageRaw: p(
+			fields{CommitMessageRaw: new(
 				`Initial Commit
 					
 					This is the initial commit

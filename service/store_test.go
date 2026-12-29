@@ -21,9 +21,6 @@ import (
 )
 
 func Test_applyPullPropertiesChangeItem(t *testing.T) {
-	p := func(s string) *string {
-		return &s
-	}
 	type fields struct {
 		Config *model.Config
 	}
@@ -37,34 +34,37 @@ func Test_applyPullPropertiesChangeItem(t *testing.T) {
 		fields fields
 		args   args
 	}{
-		{"should not apply PR properties when no considered a PR",
+		{
+			"should not apply PR properties when no considered a PR",
 
 			fields{&model.Config{ResolveType: model.Commits.Ptr()}},
 			args{
-				&model.ChangeItem{CommitMessageRaw: p("Some Commit Message with numbers 12345 and no # symbol preceding")},
+				&model.ChangeItem{CommitMessageRaw: new("Some Commit Message with numbers 12345 and no # symbol preceding")},
 				"",
 				false,
 			},
 		},
-		{"should apply PR properties when formatted as 'Merge pull request #523 …'",
+		{
+			"should apply PR properties when formatted as 'Merge pull request #523 …'",
 
 			fields{&model.Config{ResolveType: model.Commits.Ptr()}},
 			args{
 				&model.ChangeItem{
-					CommitMessageRaw: p("Merge pull request #523 from cli/title-body-web"),
-					CommitURLRaw:     p("https://github.com/cli/cli/commit/b5d0b7c640ad897f395a72074a0f4b31787e5826"),
+					CommitMessageRaw: new("Merge pull request #523 from cli/title-body-web"),
+					CommitURLRaw:     new("https://github.com/cli/cli/commit/b5d0b7c640ad897f395a72074a0f4b31787e5826"),
 				},
 				"https://github.com/cli/cli/pull/523",
 				true,
 			},
 		},
-		{"should apply PR properties when formatted as 'Some commit message (#1234)'",
+		{
+			"should apply PR properties when formatted as 'Some commit message (#1234)'",
 
 			fields{&model.Config{ResolveType: model.Commits.Ptr()}},
 			args{
 				&model.ChangeItem{
-					CommitMessageRaw: p("Fix Swift4 CI tests (#5540)"),
-					CommitURLRaw:     p("https://github.com/OpenAPITools/openapi-generator/commit/728d03b318a3fd4726c93c0f710bb5bedd1f61ab"),
+					CommitMessageRaw: new("Fix Swift4 CI tests (#5540)"),
+					CommitURLRaw:     new("https://github.com/OpenAPITools/openapi-generator/commit/728d03b318a3fd4726c93c0f710bb5bedd1f61ab"),
 				},
 				"https://github.com/OpenAPITools/openapi-generator/pull/5540",
 				true,

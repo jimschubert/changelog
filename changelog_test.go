@@ -47,19 +47,22 @@ func TestCommitDescendingSorter(t *testing.T) {
 		a    *[]model.ChangeItem
 		args expect
 	}{
-		{"descending from out of order (past, present)",
+		{
+			"descending from out of order (past, present)",
 			commits(
 				model.ChangeItem{DateRaw: &past},
 				model.ChangeItem{DateRaw: &present}),
 			expect{first: present.Unix(), second: past.Unix()},
 		},
-		{"descending from in order (future, present)",
+		{
+			"descending from in order (future, present)",
 			commits(
 				model.ChangeItem{DateRaw: &future},
 				model.ChangeItem{DateRaw: &present}),
 			expect{first: future.Unix(), second: present.Unix()},
 		},
-		{"descending from same (present, present)",
+		{
+			"descending from same (present, present)",
 			commits(
 				model.ChangeItem{DateRaw: &present},
 				model.ChangeItem{DateRaw: &present}),
@@ -89,19 +92,22 @@ func TestCommitAscendingSorter(t *testing.T) {
 		a    *[]model.ChangeItem
 		args expect
 	}{
-		{"ascending from out of order (past, present)",
+		{
+			"ascending from out of order (past, present)",
 			commits(
 				model.ChangeItem{DateRaw: &past},
 				model.ChangeItem{DateRaw: &present}),
 			expect{first: past.Unix(), second: present.Unix()},
 		},
-		{"ascending from in order (future, present)",
+		{
+			"ascending from in order (future, present)",
 			commits(
 				model.ChangeItem{DateRaw: &future},
 				model.ChangeItem{DateRaw: &present}),
 			expect{first: present.Unix(), second: future.Unix()},
 		},
-		{"ascending from same (present, present)",
+		{
+			"ascending from same (present, present)",
 			commits(
 				model.ChangeItem{DateRaw: &present},
 				model.ChangeItem{DateRaw: &present}),
@@ -182,7 +188,6 @@ func TestCommitAscendingSorter(t *testing.T) {
 // }
 
 func TestChangelog_writeChangelog(t *testing.T) {
-	p := func(s string) *string { return &s }
 	gp := func(arr []model.Grouping) []model.Grouping { return arr }
 	fromTimestamp := func(ts int64) *time.Time {
 		t := time.Unix(ts, 0)
@@ -286,19 +291,19 @@ func TestChangelog_writeChangelog(t *testing.T) {
 
 	// note; initialize ChangeItem without Group here. call setGroup(model.ChangeItem) for group expectations.
 	first := model.ChangeItem{
-		AuthorRaw:        p("jimschubert"),
-		AuthorURLRaw:     p("https://github.com/jimschubert"),
-		CommitMessageRaw: p("Initial commit"),
-		CommitHashRaw:    p("ae494dca96571b5cf8cd6ad8c9fccf86d8455982"),
-		CommitURLRaw:     p("https://github.com/jimschubert/changelog/commit/ae494dca96571b5cf8cd6ad8c9fccf86d8455982"),
+		AuthorRaw:        new("jimschubert"),
+		AuthorURLRaw:     new("https://github.com/jimschubert"),
+		CommitMessageRaw: new("Initial commit"),
+		CommitHashRaw:    new("ae494dca96571b5cf8cd6ad8c9fccf86d8455982"),
+		CommitURLRaw:     new("https://github.com/jimschubert/changelog/commit/ae494dca96571b5cf8cd6ad8c9fccf86d8455982"),
 		DateRaw:          fromTimestamp(1583008420),
 	}
 	second := model.ChangeItem{
-		AuthorRaw:        p("jimschubert"),
-		AuthorURLRaw:     p("https://github.com/jimschubert"),
-		CommitMessageRaw: p("Add some placeholder command line args"),
-		CommitHashRaw:    p("d707829d23b58326182c3c17fb5f52d275feda6b"),
-		CommitURLRaw:     p("https://github.com/jimschubert/changelog/commit/d707829d23b58326182c3c17fb5f52d275feda6b"),
+		AuthorRaw:        new("jimschubert"),
+		AuthorURLRaw:     new("https://github.com/jimschubert"),
+		CommitMessageRaw: new("Add some placeholder command line args"),
+		CommitHashRaw:    new("d707829d23b58326182c3c17fb5f52d275feda6b"),
+		CommitURLRaw:     new("https://github.com/jimschubert/changelog/commit/d707829d23b58326182c3c17fb5f52d275feda6b"),
 		DateRaw:          fromTimestamp(1583008987),
 	}
 
@@ -328,7 +333,7 @@ func TestChangelog_writeChangelog(t *testing.T) {
 			args{
 				all: []model.ChangeItem{first},
 				comparison: &github.CommitsComparison{
-					HTMLURL: p("https://github.com/jimschubert/changelog/compare/v0.0.0...v0.0.1"),
+					HTMLURL: new("https://github.com/jimschubert/changelog/compare/v0.0.0...v0.0.1"),
 				},
 			},
 			expectedFlat(flatConfig, "v0.0.0", "v0.0.1", first),
@@ -344,7 +349,7 @@ func TestChangelog_writeChangelog(t *testing.T) {
 			args{
 				all: []model.ChangeItem{withGroup("Other", &first), withGroup("Features", &second)},
 				comparison: &github.CommitsComparison{
-					HTMLURL: p("https://github.com/jimschubert/changelog/compare/v0.0.0...v0.0.1"),
+					HTMLURL: new("https://github.com/jimschubert/changelog/compare/v0.0.0...v0.0.1"),
 				},
 			},
 			expectedGrouped(groupedConfig, "v0.0.0", "v0.0.1", map[string][]model.ChangeItem{

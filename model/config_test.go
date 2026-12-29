@@ -88,51 +88,85 @@ func TestConfig_Load(t *testing.T) {
 		wantErr bool
 	}{
 		{"Loads valid empty json", fields{JSONData: "{}"}, false},
-		{"Loads valid json resolve-only", fields{JSONData: `{"resolve": "commits"}`, ResolveType: Commits.Ptr()}, false},
-		{"Fail on valid json with invalid data type resolve-only", fields{JSONData: `{"resolve": 1.0}`, ResolveType: ResolveType(0).Ptr()}, true}, // note that 1 would resolve since enum is an int
+		{
+			"Loads valid json resolve-only", fields{JSONData: `{"resolve": "commits"}`, ResolveType: Commits.Ptr()},
+			false,
+		},
+		{
+			"Fail on valid json with invalid data type resolve-only",
+			fields{JSONData: `{"resolve": 1.0}`, ResolveType: ResolveType(0).Ptr()}, true,
+		}, // note that 1 would resolve since enum is an int
 		{"Loads valid json owner-only", fields{JSONData: `{"owner": "jimschubert"}`, Owner: "jimschubert"}, false},
 		{"Fail on valid json with invalid data type owner-only", fields{JSONData: `{"owner": []}`}, true},
 		{"Loads valid json repo-only", fields{JSONData: `{"repo": "changelog"}`, Repo: "changelog"}, false},
 		{"Fail on valid json with invalid data type repo-only", fields{JSONData: `{"repo": []}`}, true},
-		{"Loads valid json groupings-only", fields{JSONData: `{"groupings":[{"name":"g","patterns":[]}]}`, Groupings: groupings(Grouping{Name: "g", Patterns: make([]string, 0)})}, false},
+		{
+			"Loads valid json groupings-only", fields{
+				JSONData:  `{"groupings":[{"name":"g","patterns":[]}]}`,
+				Groupings: groupings(Grouping{Name: "g", Patterns: make([]string, 0)}),
+			}, false,
+		},
 		{"Loads valid json exclude-only", fields{JSONData: `{"exclude": []}`, Exclude: stringArray()}, false},
-		{"Loads valid json enterprise-only", fields{JSONData: `{"enterprise": "https://ghe.example.com"}`, Enterprise: p("https://ghe.example.com")}, false},
-		{"Loads valid json template-only", fields{JSONData: `{"template": "/path/to/template"}`, Template: p("/path/to/template")}, false},
-		{"Loads valid json ascending sort-only", fields{JSONData: `{"sort": "asc"}`, SortDirection: Ascending.Ptr()}, false},
-		{"Loads valid json descending sort-only", fields{JSONData: `{"sort": "desc"}`, SortDirection: Descending.Ptr()}, false},
-		{"Loads valid config_full.json",
+		{
+			"Loads valid json enterprise-only",
+			fields{JSONData: `{"enterprise": "https://ghe.example.com"}`, Enterprise: new("https://ghe.example.com")},
+			false,
+		},
+		{
+			"Loads valid json template-only",
+			fields{JSONData: `{"template": "/path/to/template"}`, Template: new("/path/to/template")}, false,
+		},
+		{
+			"Loads valid json ascending sort-only", fields{JSONData: `{"sort": "asc"}`, SortDirection: Ascending.Ptr()},
+			false,
+		},
+		{
+			"Loads valid json descending sort-only",
+			fields{JSONData: `{"sort": "desc"}`, SortDirection: Descending.Ptr()}, false,
+		},
+		{
+			"Loads valid config_full.json",
 			fields{
-				JSONData:      string(helperTestData(t, "config_full.json")),
-				ResolveType:   Commits.Ptr(),
-				Owner:         "jimschubert",
-				Repo:          "ossify",
-				Groupings:     groupings(Grouping{Name: "feature", Patterns: []string{}}, Grouping{Name: "bug", Patterns: []string{}}),
+				JSONData:    string(helperTestData(t, "config_full.json")),
+				ResolveType: Commits.Ptr(),
+				Owner:       "jimschubert",
+				Repo:        "ossify",
+				Groupings: groupings(Grouping{Name: "feature", Patterns: []string{}}, Grouping{
+					Name: "bug", Patterns: []string{},
+				}),
 				Exclude:       stringArray("wip", "help wanted"),
-				Enterprise:    p("https://ghe.example.com"),
-				Template:      p("/path/to/template"),
+				Enterprise:    new("https://ghe.example.com"),
+				Template:      new("/path/to/template"),
 				SortDirection: Ascending.Ptr(),
 				PreferLocal:   &bt,
 				MaxCommits:    pint(150),
-			}, false},
-		{"Loads valid config_full.yaml",
+			}, false,
+		},
+		{
+			"Loads valid config_full.yaml",
 			fields{
-				JSONData:      string(helperTestData(t, "config_full.yaml")),
-				ResolveType:   Commits.Ptr(),
-				Owner:         "jimschubert",
-				Repo:          "ossify",
-				Groupings:     groupings(Grouping{Name: "feature", Patterns: []string{"^a", "\\bb$"}}, Grouping{Name: "bug", Patterns: []string{"cba", "\\b\\[f\\]\\b"}}),
+				JSONData:    string(helperTestData(t, "config_full.yaml")),
+				ResolveType: Commits.Ptr(),
+				Owner:       "jimschubert",
+				Repo:        "ossify",
+				Groupings: groupings(Grouping{
+					Name: "feature", Patterns: []string{"^a", "\\bb$"},
+				}, Grouping{Name: "bug", Patterns: []string{"cba", "\\b\\[f\\]\\b"}}),
 				Exclude:       stringArray("wip", "help wanted"),
-				Enterprise:    p("https://ghe.example.com"),
-				Template:      p("/path/to/template"),
+				Enterprise:    new("https://ghe.example.com"),
+				Template:      new("/path/to/template"),
 				SortDirection: Ascending.Ptr(),
-				TempFileExt:   p("yaml"),
+				TempFileExt:   new("yaml"),
 				PreferLocal:   &bt,
 				MaxCommits:    pint(199),
-			}, false},
-		{"Fails on invalid json",
+			}, false,
+		},
+		{
+			"Fails on invalid json",
 			fields{
 				JSONData: `{"resolve":"commits":"owner":"jimschubert"}`,
-			}, true},
+			}, true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -193,20 +227,28 @@ func TestConfig_String(t *testing.T) {
 		fields fields
 		want   string
 	}{
-		{"outputs string",
+		{
+			"outputs string",
 			fields{
-				ResolveType:   Commits.Ptr(),
-				Owner:         "jimschubert",
-				Repo:          "ossify",
-				Groupings:     groupings(Grouping{Name: "feature", Patterns: []string{}}, Grouping{Name: "bug", Patterns: []string{}}),
+				ResolveType: Commits.Ptr(),
+				Owner:       "jimschubert",
+				Repo:        "ossify",
+				Groupings: groupings(Grouping{Name: "feature", Patterns: []string{}}, Grouping{
+					Name: "bug", Patterns: []string{},
+				}),
 				Exclude:       stringArray("wip", "help wanted"),
-				Enterprise:    p("https://ghe.example.com"),
-				Template:      p("/path/to/template"),
+				Enterprise:    new("https://ghe.example.com"),
+				Template:      new("/path/to/template"),
 				SortDirection: Ascending.Ptr(),
-			}, `Config: { ResolveType: commits Owner: jimschubert Repo: ossify Groupings: [{feature []} {bug []}] Exclude: [wip help wanted] Enterprise: https://ghe.example.com Template: /path/to/template Sort: asc }`},
+			},
+			`Config: { ResolveType: commits Owner: jimschubert Repo: ossify Groupings: [{feature []} {bug []}] Exclude: [wip help wanted] Enterprise: https://ghe.example.com Template: /path/to/template Sort: asc }`,
+		},
 
-		{"outputs string for nil properties",
-			fields{}, `Config: { ResolveType: <nil> Owner:  Repo:  Groupings: [] Exclude: [] Enterprise:  Template:  Sort:  }`},
+		{
+			"outputs string for nil properties",
+			fields{},
+			`Config: { ResolveType: <nil> Owner:  Repo:  Groupings: [] Exclude: [] Enterprise:  Template:  Sort:  }`,
+		},
 	}
 	// Config: {ResolveType: commits Owner: jimschubert Repo: ossify Groupings: &[feature bug] Exclude: &[wip help wanted] Enterprise: 0xc00003c5b0 Template: 0xc00003c5c0}
 	for _, tt := range tests {
@@ -251,9 +293,6 @@ func TestLoadOrNewConfig(t *testing.T) {
 }
 
 func TestConfig_FindGroup(t *testing.T) {
-	p := func(s string) *string {
-		return &s
-	}
 	g := func(grouping ...Grouping) []Grouping {
 		arr := make([]Grouping, 0)
 		if len(grouping) > 0 {
@@ -273,39 +312,48 @@ func TestConfig_FindGroup(t *testing.T) {
 		args   args
 		want   *string
 	}{
-		{"should result in nil group when grouping is nil",
+		{
+			"should result in nil group when grouping is nil",
 			fields{&Config{Groupings: nil}},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("This value is a commit message")}}},
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("This value is a commit message")}}},
 			nil,
 		},
-		{"should result in found group when grouping has single option",
+		{
+			"should result in found group when grouping has single option",
 			fields{
 				&Config{Groupings: g(Grouping{Name: "First", Patterns: []string{"^docs:"}})},
 			},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("docs: This value is a commit message")}}},
-			p("First"),
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("docs: This value is a commit message")}}},
+			new("First"),
 		},
-		{"should result in first found group when grouping has multiple options (index 0)",
+		{
+			"should result in first found group when grouping has multiple options (index 0)",
 			fields{
-				&Config{Groupings: g(
-					Grouping{Name: "First", Patterns: []string{"^docs:"}},
-					Grouping{Name: "Second", Patterns: []string{"^second:"}},
-				)},
+				&Config{
+					Groupings: g(
+						Grouping{Name: "First", Patterns: []string{"^docs:"}},
+						Grouping{Name: "Second", Patterns: []string{"^second:"}},
+					),
+				},
 			},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("docs: This value is a commit message")}}},
-			p("First"),
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("docs: This value is a commit message")}}},
+			new("First"),
 		},
-		{"should result in first found group when grouping has multiple options (index > 0)",
+		{
+			"should result in first found group when grouping has multiple options (index > 0)",
 			fields{
-				&Config{Groupings: g(
-					Grouping{Name: "First", Patterns: []string{"^docs:"}},
-					Grouping{Name: "Second", Patterns: []string{"^second:"}},
-				)},
+				&Config{
+					Groupings: g(
+						Grouping{Name: "First", Patterns: []string{"^docs:"}},
+						Grouping{Name: "Second", Patterns: []string{"^second:"}},
+					),
+				},
 			},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("second: This value is a commit message")}}},
-			p("Second"),
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("second: This value is a commit message")}}},
+			new("Second"),
 		},
-		{"should support plain-text grouping",
+		{
+			"should support plain-text grouping",
 			fields{
 				&Config{
 					Groupings: g(
@@ -315,8 +363,8 @@ func TestConfig_FindGroup(t *testing.T) {
 					),
 				},
 			},
-			args{&github.RepositoryCommit{Commit: &github.Commit{Message: p("second: This value is a plain text commit message")}}},
-			p("Second"),
+			args{&github.RepositoryCommit{Commit: &github.Commit{Message: new("second: This value is a plain text commit message")}}},
+			new("Second"),
 		},
 	}
 	for _, tt := range tests {
