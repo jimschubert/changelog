@@ -194,9 +194,14 @@ func (s *gitService) convertToChangeItem(commit *object.Commit, ch chan *model.C
 		return
 	}
 
-	ci.PullURLRaw = pullRequest.HTMLURL
-	ci.AuthorURLRaw = pullRequest.GetUser().HTMLURL
-	ci.AuthorRaw = pullRequest.GetUser().Login
+	// the lookup may fail (e.g. offline or a bad token), in which case we keep the details from the commit
+	if pullRequest != nil {
+		ci.PullURLRaw = pullRequest.HTMLURL
+		if user := pullRequest.GetUser(); user != nil {
+			ci.AuthorURLRaw = user.HTMLURL
+			ci.AuthorRaw = user.Login
+		}
+	}
 	ch <- ci
 }
 

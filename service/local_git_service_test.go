@@ -16,6 +16,9 @@ package service
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
 	"sync"
 	"testing"
 	"time"
@@ -23,6 +26,7 @@ import (
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/google/go-github/v29/github"
 	"github.com/stretchr/testify/require"
 
 	"github.com/jimschubert/changelog/model"
@@ -143,7 +147,77 @@ func Test_gitService_Process_keepsShallowParentReachableViaMerge(t *testing.T) {
 	merge := commitWithParents(t, repo, signature, "merge", boundary, other)
 	require.NoError(t, repo.Storer.SetShallow([]plumbing.Hash{shared, boundary}))
 
-	require.ElementsMatch(t, []string{"shared", "boundary", "other"}, processTitles(t, unrelated.String(), merge.String()))
+	require.ElementsMatch(t, []string{
+		"shared", "boundary", "other",
+	}, processTitles(t, unrelated.String(), merge.String()))
+}
+
+func Test_gitService_convertToChangeItem_pullLookup(t *testing.T) {
+	const derivedPullURL = "https://github.com/owner/repo/pull/12"
+	tests := []struct {
+		name      string
+		status    int
+		body      string
+		author    string
+		authorURL string
+		pullURL   string
+	}{
+		{
+			name:    "keeps commit details when lookup fails",
+			status:  http.StatusUnauthorized,
+			body:    `{"message": "Bad credentials"}`,
+			author:  "dev",
+			pullURL: derivedPullURL,
+		},
+		{
+			name:    "keeps commit author when pull request has no user",
+			status:  http.StatusOK,
+			body:    `{"html_url": "https://example.com/pull/12", "user": null}`,
+			author:  "dev",
+			pullURL: "https://example.com/pull/12",
+		},
+		{
+			name:      "uses pull request details when lookup succeeds",
+			status:    http.StatusOK,
+			body:      `{"html_url": "https://example.com/pull/12", "user": {"login": "octocat", "html_url": "https://example.com/octocat"}}`,
+			author:    "octocat",
+			authorURL: "https://example.com/octocat",
+			pullURL:   "https://example.com/pull/12",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			defer server.Close()
+
+			client := github.NewClient(server.Client())
+			baseURL, err := url.Parse(server.URL + "/")
+			require.NoError(t, err)
+			client.BaseURL = baseURL
+
+			s := &gitService{
+				contextual: newContextual(client),
+				config:     &model.Config{Owner: "owner", Repo: "repo"},
+			}
+			commit := &object.Commit{Author: object.Signature{Name: "dev"}, Message: "Fix a bug (#12)"}
+			background := context.Background()
+			ciChan := make(chan *model.ChangeItem, 1)
+			var wg sync.WaitGroup
+			wg.Add(1)
+			s.convertToChangeItem(commit, ciChan, &wg, &background)
+			wg.Wait()
+			close(ciChan)
+
+			ci := <-ciChan
+			require.NotNil(t, ci)
+			require.Equal(t, tt.author, ci.Author())
+			require.Equal(t, tt.authorURL, ci.AuthorURL())
+			require.Equal(t, tt.pullURL, ci.PullURL())
+		})
+	}
 }
 
 func newTestRepository(t *testing.T) (*git.Repository, *git.Worktree, *object.Signature) {
