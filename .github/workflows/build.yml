@@ -24,7 +24,6 @@ on:
 permissions:
   contents: write
   packages: write
-  pages: write
   # id-token is required for attestation (signing)
   id-token: write
   attestations: write
@@ -46,6 +45,9 @@ jobs:
     needs: build
     if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
