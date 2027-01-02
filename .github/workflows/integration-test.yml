@@ -32,7 +32,7 @@ jobs:
           go-version-file: 'go.mod'
 
       - name: Build changelog
-        run: go build -o changelog-bin ./cmd
+        run: go build -o changelog-bin ./cmd/changelog
 
       - name: Run integration tests
         env:

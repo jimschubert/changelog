@@ -6,7 +6,7 @@ WORKDIR /go/src/app
 ADD . /go/src/app
 
 #RUN goreleaser release --skip-publish --snapshot --rm-dist
-RUN go mod download && go build -o /go/bin/app github.com/jimschubert/changelog/cmd
+RUN go mod download && go build -o /go/bin/app github.com/jimschubert/changelog/cmd/changelog
 
 FROM gcr.io/distroless/base-debian12
 COPY --from=builder /go/bin/app /

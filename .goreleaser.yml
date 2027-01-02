@@ -34,7 +34,7 @@ builds:
         goarch: arm
     # Path to main.go file or main package.
     # Default is `.`.
-    main: ./cmd/main.go
+    main: ./cmd/changelog
 archives:
   - formats: [ tar.gz ]
     format_overrides:

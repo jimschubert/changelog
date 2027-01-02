@@ -146,6 +146,12 @@ You must define an external JSON configuration file to override the default temp
 
 Latest binary releases are available via [GitHub Releases](https://github.com/jimschubert/changelog/releases).
 
+### Go
+
+```bash
+go install github.com/jimschubert/changelog/cmd/changelog@latest
+```
+
 ### Docker
 
 The preferred way to run changelog is via Docker. For example:
