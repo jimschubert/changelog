@@ -1,0 +1,57 @@
+<!--
+  ~ Copyright 2027 Jim Schubert
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Changelog is a cross-platform changelog generator for GitHub repositories.">
+  <title>Changelog for GitHub</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <main class="flex min-h-screen items-center px-6 py-16">
+    <div class="mx-auto w-full max-w-5xl">
+      <div class="grid items-center gap-10 md:grid-cols-[1.4fr_1fr]">
+        <div>
+          <p class="mb-4 text-sm font-semibold uppercase tracking-widest text-sky-400">GitHub changelog generator</p>
+          <h1 class="text-5xl font-bold tracking-tight sm:text-6xl">Changelog</h1>
+          <p class="mt-5 max-w-xl text-lg text-slate-300">
+            Generate readable changelogs across branches and tags from GitHub repositories.
+          </p>
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+            <a class="rounded-lg bg-sky-500 px-5 py-3 text-center font-semibold whitespace-nowrap text-slate-950 transition hover:bg-sky-400"
+               href="https://github.com/jimschubert/changelog">View on GitHub</a>
+            <a class="rounded-lg border border-slate-700 px-5 py-3 text-center font-semibold whitespace-nowrap transition hover:border-slate-500 hover:bg-slate-900"
+               href="https://github.com/jimschubert/changelog/releases">Releases</a>
+            <a class="rounded-lg border border-slate-700 px-5 py-3 text-center font-semibold whitespace-nowrap transition hover:border-slate-500 hover:bg-slate-900"
+               href="https://github.com/jimschubert/changelog#usage">Usage</a>
+          </div>
+        </div>
+        <aside class="rounded-2xl border border-slate-800 bg-slate-900 p-6 text-center shadow-2xl shadow-sky-950/20">
+          <p class="text-xs font-semibold uppercase tracking-widest text-slate-400">Code quality</p>
+          <a class="mt-4 inline-block" href="https://github.com/jimschubert/changelog">
+            <img alt="Go Report Card grade"
+                 src="https://img.shields.io/endpoint?url=https://jimschubert.github.io/changelog/badge.json">
+          </a>
+          <pre class="mt-6 overflow-x-auto rounded-lg border border-slate-800 bg-slate-950 p-4 text-left text-sm text-sky-300"><code>go install github.com/jimschubert/changelog/cmd/changelog@latest</code></pre>
+        </aside>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
